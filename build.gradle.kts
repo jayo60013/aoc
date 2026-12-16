@@ -16,9 +16,10 @@ repositories {
 }
 
 dependencies {
+    implementation("com.google.guava:guava:33.8.0-jre")
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
-    testImplementation("org.assertj:assertj-core:3.27.3")
+    testImplementation("org.assertj:assertj-core:3.27.7")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -60,15 +61,15 @@ tasks.register("newDay") {
             |import com.aoc.Day;
             |import java.util.List;
             |
-            |public class $name implements Day<Long> {
+            |public class $name implements Day<Integer> {
             |
             |  @Override
-            |  public Long solvePart1(final List<String> input) {
+            |  public Integer solvePart1(final List<String> input) {
             |    return 0L;
             |  }
             |
             |  @Override
-            |  public Long solvePart2(final List<String> input) {
+            |  public Integer solvePart2(final List<String> input) {
             |    return 0L;
             |  }
             |}
@@ -92,12 +93,12 @@ tasks.register("newDay") {
             |
             |  @ParameterizedTest
             |  @CsvSource({"sample,0", "input,0"})
-            |  void testSolvePart1(final String fileName, final long expected) {
+            |  void testSolvePart1(final String fileName, final int expected) {
             |    // Given
             |    final List<String> input = Input.lines(getClass(), fileName);
             |
             |    // When
-            |    final long actual = day.solvePart1(input);
+            |    final int actual = day.solvePart1(input);
             |
             |    // Then
             |    assertThat(actual).isEqualTo(expected);
@@ -105,12 +106,12 @@ tasks.register("newDay") {
             |
             |  @ParameterizedTest
             |  @CsvSource({"sample,0", "input,0"})
-            |  void testSolvePart2(final String fileName, final long expected) {
+            |  void testSolvePart2(final String fileName, final int expected) {
             |    // Given
             |    final List<String> input = Input.lines(getClass(), fileName);
             |
             |    // When
-            |    final long actual = day.solvePart2(input);
+            |    final int actual = day.solvePart2(input);
             |
             |    // Then
             |    assertThat(actual).isEqualTo(expected);
@@ -119,6 +120,12 @@ tasks.register("newDay") {
             |""".trimMargin()
         )
 
-        println("Created $name: ${main.relativeTo(projectDir)}, ${test.relativeTo(projectDir)}, ${resources.relativeTo(projectDir)}/{sample,input}")
+        println(
+            "Created $name: ${main.relativeTo(projectDir)}, ${test.relativeTo(projectDir)}, ${
+                resources.relativeTo(
+                    projectDir
+                )
+            }/{sample,input}"
+        )
     }
 }
