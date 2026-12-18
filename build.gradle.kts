@@ -65,12 +65,12 @@ tasks.register("newDay") {
             |
             |  @Override
             |  public Integer solvePart1(final List<String> input) {
-            |    return 0L;
+            |    return -1;
             |  }
             |
             |  @Override
             |  public Integer solvePart2(final List<String> input) {
-            |    return 0L;
+            |    return -1;
             |  }
             |}
             |""".trimMargin()

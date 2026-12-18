@@ -12,7 +12,7 @@ public class Day01Test {
   private final Day01 day01 = new Day01();
 
   @ParameterizedTest
-  @CsvSource({"p1s1,186276", "input,134626765"})
+  @CsvSource({"sample,186276", "input,134626765"})
   void testSolvePart1(final String fileName, final int expected) {
     // Given
     final List<String> input = Input.lines(getClass(), fileName);
@@ -25,7 +25,7 @@ public class Day01Test {
   }
 
   @ParameterizedTest
-  @CsvSource({"p1s1,193050", "input,220355787"})
+  @CsvSource({"sample,193050", "input,220355787"})
   void testSolvePart2(final String fileName, final int expected) {
     // Given
     final List<String> input = Input.lines(getClass(), fileName);
