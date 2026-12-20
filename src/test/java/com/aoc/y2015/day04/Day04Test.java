@@ -25,7 +25,7 @@ public class Day04Test {
   }
 
   @ParameterizedTest
-  @CsvSource({"input,1038736"})
+  @CsvSource({"sample,6742839", "input,1038736"})
   void testSolvePart2(final String fileName, final int expected) {
     // Given
     final List<String> input = Input.lines(getClass(), fileName);
