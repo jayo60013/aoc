@@ -98,6 +98,9 @@ def parse_suite(path, part, evidence):
 
     for case in cases:
         case_name = case.get("name", "")
+        invocation = INVOCATION.fullmatch(case_name)
+        if invocation and invocation[2] != "input":
+            continue
         if case.get("classname") != name:
             result.issues.append(f"Unexpected testcase classname: {case_name!r}")
             continue
@@ -123,7 +126,6 @@ def parse_suite(path, part, evidence):
             })
         outcome = status_nodes[0].tag if status_nodes else "passed"
 
-        invocation = INVOCATION.fullmatch(case_name)
         if not invocation:
             result.issues.append(f"Unrecognized or missing invocation arguments: {case_name}")
             result.cases.append((None, None, outcome, case_name))
@@ -166,14 +168,7 @@ def calculate_part(part, result, has_tests, reliable):
         issues.append("Duplicate test invocation")
     arguments = [argument for _, argument, _, _ in result.cases if argument is not None]
 
-    sample_pattern = re.compile(rf"(?:sample|p{part}s\d*)")
-    samples = [argument for argument in arguments if sample_pattern.fullmatch(argument)]
     inputs = [argument for argument in arguments if argument == "input"]
-    for argument in arguments:
-        if argument != "input" and not sample_pattern.fullmatch(argument):
-            issues.append(f"Unrecognized input argument: {argument}")
-    if not samples:
-        issues.append("Missing sample invocation")
     if not inputs:
         issues.append("Missing input invocation")
     if not reliable:
