@@ -3,7 +3,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from scripts import aoc_progress
+from scripts import aoc_progress, render_progress
 
 
 class ProgressInputTests(unittest.TestCase):
@@ -59,6 +59,31 @@ class ProgressInputTests(unittest.TestCase):
             with self.subTest(outcome=outcome):
                 result = self.calculate([("sample", None), ("input", outcome)])
                 self.assertEqual(status, result["status"])
+
+
+class ShortYearTests(unittest.TestCase):
+    def test_2025_and_2026_accept_only_12_days(self):
+        self.assertEqual(12, render_progress.problem_count(2025))
+        self.assertEqual(12, render_progress.problem_count(2026))
+        self.assertEqual(25, render_progress.problem_count(2024))
+
+    def test_2025_day_13_is_invalid(self):
+        report = {
+            "status": "complete",
+            "issues": [],
+            "days": [{
+                "year": 2025,
+                "day": 13,
+                "stars": 0,
+                "status": "unattempted",
+                "part1": {"status": "unattempted"},
+                "part2": {"status": "unattempted"},
+            }],
+            "years": [{"year": 2025, "days": 1, "stars": 0}],
+            "totals": {"days": 1, "stars": 0},
+        }
+        with self.assertRaises(ValueError):
+            render_progress.validate_report(report)
 
 
 if __name__ == "__main__":

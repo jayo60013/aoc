@@ -27,6 +27,11 @@ ROW_HEIGHT = 28
 FONT = "Consolas, 'Liberation Mono', Menlo, monospace"
 PART_STATUSES = {"complete", "failed", "skipped", "unknown", "unattempted"}
 DAY_STATUSES = {"complete", "partial", "failing", "incomplete", "unattempted"}
+SHORT_YEARS = {2025, 2026}
+
+
+def problem_count(year):
+    return 12 if year in SHORT_YEARS else 25
 
 
 def element(parent, tag, **attributes):
@@ -60,7 +65,7 @@ def validate_report(report):
         year, number, stars = day.get("year"), day.get("day"), day.get("stars")
         if type(year) is not int or not 2015 <= year <= 9999:
             raise ValueError(f"Invalid Advent of Code year: {year!r}")
-        if type(number) is not int or not 1 <= number <= 25:
+        if type(number) is not int or not 1 <= number <= problem_count(year):
             raise ValueError(f"Invalid day: {number!r}")
         if type(stars) is not int or not 0 <= stars <= 2:
             raise ValueError(f"Invalid star count for {year} day {number}")
@@ -115,7 +120,8 @@ def render(report):
     element(svg, "title", id="dashboard-title").text = "Advent of Code progress"
     description = (
         f"{report['totals']['stars']} stars and {complete_days} completed days. "
-        f"Years 2015 through {last_year}, with 25 days per year. "
+        f"Years 2015 through {last_year}; years 2025 and 2026 have 12 problems, "
+        "and other years have 25. "
         "Gold stars show completed parts; red exclamation marks indicate test failures. "
         "A question mark indicates uncertain or skipped results. "
         f"Report status: {report['status']}."
@@ -145,7 +151,7 @@ def render(report):
     for row, year in enumerate(all_years):
         y = GRID_Y + row * ROW_HEIGHT + 11
         label(content, 28, y + 4, year, GREEN, 13)
-        for number in range(1, 26):
+        for number in range(1, problem_count(year) + 1):
             day = days.get((year, number))
             center = GRID_X + (number - 1) * CELL_WIDTH + CELL_WIDTH / 2
             group = element(content, "g", **{"data-year": year, "data-day": number})
@@ -168,7 +174,8 @@ def render(report):
                     label(group, center + 7, y + 4, "!", RED, 11, **{"font-weight": "bold"})
                 elif statuses & {"unknown", "skipped"}:
                     label(group, center + 7, y + 4, "?", TEXT, 10)
-        label(content, TOTAL_X, y + 4, f"{years.get(year, {}).get('stars', 0):2} / 50",
+        problem_total = problem_count(year) * 2
+        label(content, TOTAL_X, y + 4, f"{years.get(year, {}).get('stars', 0):2} / {problem_total}",
               GOLD if year in years and years[year]["stars"] else TEXT, 12,
               **{"text-anchor": "end"})
 

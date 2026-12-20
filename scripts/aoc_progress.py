@@ -14,6 +14,11 @@ CLASS_NAME = re.compile(r"com\.aoc\.y([1-9]\d{3})\.day(\d{2})\.Day(\d{2})Test")
 SOURCE_PATH = re.compile(r"y([1-9]\d{3})/day(\d{2})/Day(\d{2})(Test)?\.java")
 INVOCATION = re.compile(r'^\[(\d+)\]\s+"([^"]+)",\s*(\S.*)$')
 METHOD = re.compile(r"^(test\w+)\(")
+SHORT_YEARS = {2025, 2026}
+
+
+def problem_count(year):
+    return 12 if year in SHORT_YEARS else 25
 
 
 @dataclass
@@ -34,9 +39,12 @@ class Evidence:
 
 def class_day(name):
     match = CLASS_NAME.fullmatch(name)
-    if not match or match[2] != match[3] or not 1 <= int(match[2]) <= 25:
+    if not match or match[2] != match[3]:
         return None
-    return int(match[1]), int(match[2])
+    year, day = int(match[1]), int(match[2])
+    if not 1 <= day <= problem_count(year):
+        return None
+    return year, day
 
 
 def part_evidence(evidence, day, part):
@@ -53,12 +61,14 @@ def discover_sources(project, evidence):
             continue
         for path in sorted(root.glob("y*/day*/Day*.java")):
             match = SOURCE_PATH.fullmatch(path.relative_to(root).as_posix())
-            if not match or match[2] != match[3] or not 1 <= int(match[2]) <= 25:
+            if not match or match[2] != match[3]:
+                continue
+            year, day = int(match[1]), int(match[2])
+            if not 1 <= day <= problem_count(year):
                 continue
             if (kind == "test") != bool(match[4]):
                 continue
-            day = int(match[1]), int(match[2])
-            evidence.days.setdefault(day, set()).add(kind)
+            evidence.days.setdefault((year, day), set()).add(kind)
 
 
 def parse_suite(path, part, evidence):
