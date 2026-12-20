@@ -26,7 +26,7 @@ public class Day03 implements Day<Integer> {
   public Integer solvePart2(final List<String> input) {
     final String instructions = input.getFirst();
     final Set<Point> visited = new HashSet<>();
-    Point[] positions = {new Point(0, 0), new Point(0, 0)};
+    final Point[] positions = {new Point(0, 0), new Point(0, 0)};
     visited.add(positions[0]);
 
     for (int i = 0; i < instructions.length(); i++) {
