@@ -12,10 +12,14 @@ import java.util.List;
 public class Input {
 
   public static List<String> lines(final Class<?> testClass, final String fileName) {
-    final String day = testClass.getPackageName().replaceFirst(".*\\.", "");
+    final String packagePath =
+        testClass.getPackageName().replaceFirst("^com\\.aoc\\.", "").replace('.', '/');
+    final String resourcePath = "/%s/%s".formatted(packagePath, fileName);
 
-    try (var input = testClass.getResourceAsStream("/%s/%s".formatted(day, fileName))) {
-      return new BufferedReader(new InputStreamReader(requireNonNull(input), UTF_8))
+    try (var input =
+        requireNonNull(
+            testClass.getResourceAsStream(resourcePath), "Resource not found: " + resourcePath)) {
+      return new BufferedReader(new InputStreamReader(input, UTF_8))
           .lines()
           .toList();
     } catch (IOException e) {

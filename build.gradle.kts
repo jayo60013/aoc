@@ -34,19 +34,23 @@ tasks.test {
 
 tasks.register("newDay") {
     group = "aoc"
-    description = "Scaffolds a new day: ./gradlew newDay -Pday=2"
+    description = "Scaffolds a new day: ./gradlew newDay -Pyear=2026 -Pday=2"
 
     doLast {
+        val year = (project.findProperty("year") as String?)
+            ?.takeIf { it.matches(Regex("[1-9][0-9]{3}")) }
+            ?: throw GradleException("Usage: ./gradlew newDay -Pyear=<four-digit year> -Pday=<1-25>")
         val day = (project.findProperty("day") as String?)?.toIntOrNull()
             ?.takeIf { it in 1..25 }
-            ?: throw GradleException("Usage: ./gradlew newDay -Pday=<1-25>")
+            ?: throw GradleException("Usage: ./gradlew newDay -Pyear=<four-digit year> -Pday=<1-25>")
         val name = "Day%02d".format(day)
         val pkg = name.lowercase()
-        val main = file("src/main/java/com/aoc/$pkg/$name.java")
-        val test = file("src/test/java/com/aoc/$pkg/${name}Test.java")
-        val resources = file("src/test/resources/$pkg")
+        val yearPkg = "y$year"
+        val main = file("src/main/java/com/aoc/$yearPkg/$pkg/$name.java")
+        val test = file("src/test/java/com/aoc/$yearPkg/$pkg/${name}Test.java")
+        val resources = file("src/test/resources/$yearPkg/$pkg")
 
-        if (main.exists() || test.exists()) throw GradleException("$name already exists")
+        if (main.exists() || test.exists()) throw GradleException("$yearPkg/$name already exists")
 
         main.parentFile.mkdirs()
         test.parentFile.mkdirs()
@@ -56,7 +60,7 @@ tasks.register("newDay") {
 
         main.writeText(
             """
-            |package com.aoc.$pkg;
+            |package com.aoc.$yearPkg.$pkg;
             |
             |import com.aoc.Day;
             |import java.util.List;
@@ -78,7 +82,7 @@ tasks.register("newDay") {
 
         test.writeText(
             """
-            |package com.aoc.$pkg;
+            |package com.aoc.$yearPkg.$pkg;
             |
             |import static org.assertj.core.api.Assertions.assertThat;
             |
