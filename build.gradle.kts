@@ -32,6 +32,64 @@ tasks.test {
     }
 }
 
+val checkProgressInputs = tasks.register<Exec>("checkProgressInputs") {
+    workingDir = projectDir
+    commandLine("python3", "-m", "scripts.generate_progress", "--check-inputs")
+}
+
+val cleanProgressTestResults = tasks.register("cleanProgressTestResults") {
+    dependsOn(checkProgressInputs)
+    doLast {
+        if (gradle.startParameter.taskRequests.flatMap { it.args }
+                .any { it == "--tests" || it.startsWith("--tests=") }) {
+            throw GradleException("Progress reports require an unfiltered test run; remove --tests.")
+        }
+        listOf("testPart1", "testPart2").forEach { task ->
+            val results = layout.buildDirectory.dir("test-results/$task").get().asFile
+            if (results.exists() && !delete(results)) {
+                throw GradleException("Could not remove stale test results: $results")
+            }
+        }
+    }
+}
+
+val progressTests = listOf(1, 2).map { part ->
+    tasks.register<Test>("testPart$part") {
+        group = "verification"
+        description = "Runs Advent of Code part $part tests for progress reporting."
+        dependsOn(cleanProgressTestResults)
+        testClassesDirs = sourceSets.test.get().output.classesDirs
+        classpath = sourceSets.test.get().runtimeClasspath
+        useJUnitPlatform()
+        ignoreFailures = true
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+        filter {
+            includeTestsMatching("*testSolvePart$part")
+            isFailOnNoMatchingTests = false
+        }
+    }
+}
+
+tasks.register<Exec>("generateProgressReport") {
+    group = "aoc"
+    description = "Runs puzzle tests and generates the JSON progress report and SVG dashboard."
+    dependsOn(progressTests, cleanProgressTestResults, checkProgressInputs)
+    outputs.file(layout.buildDirectory.file("reports/progress/progress.json"))
+    outputs.file(layout.projectDirectory.file("docs/progress.svg"))
+    outputs.upToDateWhen { false }
+    workingDir = projectDir
+    commandLine("python3", "-m", "scripts.generate_progress")
+    doFirst {
+        if (!checkProgressInputs.get().state.executed || checkProgressInputs.get().state.skipped ||
+            !cleanProgressTestResults.get().state.executed ||
+            cleanProgressTestResults.get().state.skipped ||
+            progressTests.any { !it.get().state.executed || it.get().state.skipped || !it.get().state.didWork }) {
+            throw GradleException("Progress reports require both fresh, unfiltered test runs.")
+        }
+    }
+}
+
 tasks.register("newDay") {
     group = "aoc"
     description = "Scaffolds a new day: ./gradlew newDay -Pyear=2026 -Pday=2"
