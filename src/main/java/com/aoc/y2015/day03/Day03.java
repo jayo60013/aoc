@@ -15,7 +15,7 @@ public class Day03 implements Day<Integer> {
     visited.add(santaPos);
 
     for (int i = 0; i < instructions.length(); i++) {
-      santaPos = getNewPosition(santaPos, instructions.charAt(i));
+      santaPos = santaPos.move(instructions.charAt(i));
       visited.add(santaPos);
     }
 
@@ -26,32 +26,27 @@ public class Day03 implements Day<Integer> {
   public Integer solvePart2(final List<String> input) {
     final String instructions = input.getFirst();
     final Set<Point> visited = new HashSet<>();
-    Point santaPos = new Point(0, 0);
-    Point roboSantaPos = new Point(0, 0);
-    visited.add(santaPos);
+    Point[] positions = {new Point(0, 0), new Point(0, 0)};
+    visited.add(positions[0]);
 
     for (int i = 0; i < instructions.length(); i++) {
-      if (i % 2 == 0) {
-        santaPos = getNewPosition(santaPos, instructions.charAt(i));
-        visited.add(santaPos);
-      } else {
-        roboSantaPos = getNewPosition(roboSantaPos, instructions.charAt(i));
-        visited.add(roboSantaPos);
-      }
+      final int idx = i % 2;
+      positions[idx] = positions[idx].move(instructions.charAt(i));
+      visited.add(positions[idx]);
     }
 
     return visited.size();
   }
 
-  private static Point getNewPosition(final Point p, final char instruction) {
-    return switch (instruction) {
-      case '^' -> new Point(p.x(), p.y() + 1);
-      case 'v' -> new Point(p.x(), p.y() - 1);
-      case '<' -> new Point(p.x() - 1, p.y());
-      case '>' -> new Point(p.x() + 1, p.y());
-      default -> throw new IllegalArgumentException("Illegal instruction: " + instruction);
-    };
+  record Point(int x, int y) {
+    Point move(final char instruction) {
+      return switch (instruction) {
+        case '^' -> new Point(x, y + 1);
+        case 'v' -> new Point(x, y - 1);
+        case '<' -> new Point(x - 1, y);
+        case '>' -> new Point(x + 1, y);
+        default -> throw new IllegalArgumentException("Illegal instruction: " + instruction);
+      };
+    }
   }
-
-  record Point(int x, int y) {}
 }
