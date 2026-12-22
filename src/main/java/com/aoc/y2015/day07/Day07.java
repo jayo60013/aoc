@@ -22,183 +22,64 @@ public class Day07 implements Day<Map<String, Character>> {
 
   @Override
   public Map<String, Character> solvePart1(final List<String> input) {
-    final List<Instruction> instructions = parseInput(input);
-    final Queue<Instruction> tryLater = new ArrayDeque<>();
-    final Map<String, Character> variables = new HashMap<>();
-
-    for (final Instruction instruction : instructions) {
-      try {
-        switch (instruction.opCode) {
-          case ASSIGNMENT ->
-              variables.put(instruction.output(), getValue(instruction.operand1(), variables));
-          case AND ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          & getValue(instruction.operand2(), variables)));
-          case OR ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          | getValue(instruction.operand2(), variables)));
-          case LSHIFT ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          << getValue(instruction.operand2(), variables)));
-          case RSHIFT ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          >>> getValue(instruction.operand2(), variables)));
-          case NOT ->
-              variables.put(
-                  instruction.output(), (char) (~getValue(instruction.operand1(), variables)));
-        }
-      } catch (VariableUseBeforeAssignment _) {
-        tryLater.add(instruction);
-      }
-    }
-
-    while (!tryLater.isEmpty()) {
-      final Instruction instruction = tryLater.poll();
-      try {
-        switch (instruction.opCode) {
-          case ASSIGNMENT ->
-              variables.put(instruction.output(), getValue(instruction.operand1(), variables));
-          case AND ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          & getValue(instruction.operand2(), variables)));
-          case OR ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          | getValue(instruction.operand2(), variables)));
-          case LSHIFT ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          << getValue(instruction.operand2(), variables)));
-          case RSHIFT ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          >>> getValue(instruction.operand2(), variables)));
-          case NOT ->
-              variables.put(
-                  instruction.output(), (char) (~getValue(instruction.operand1(), variables)));
-        }
-      } catch (VariableUseBeforeAssignment _) {
-        tryLater.add(instruction);
-      }
-    }
-    return variables;
+    return evaluate(parseInput(input), Map.of());
   }
 
   @Override
   public Map<String, Character> solvePart2(final List<String> input) {
     final List<Instruction> instructions = parseInput(input);
-    final Map<String, Character> part1Variables = solvePart1(input);
-    final Map<String, Character> variables = new HashMap<>();
-    variables.put("b", part1Variables.get("a"));
+    final Map<String, Character> part1 = evaluate(instructions, Map.of());
 
-    final Queue<Instruction> tryLater = new ArrayDeque<>();
+    return evaluate(instructions, Map.of("b", part1.get("a")));
+  }
 
-    for (final Instruction instruction : instructions) {
+  private static Map<String, Character> evaluate(
+      final List<Instruction> pending, final Map<String, Character> overrides) {
+    final Queue<Instruction> instructions = new ArrayDeque<>(pending);
+    final Map<String, Character> variables = new HashMap<>(overrides);
+
+    while (!instructions.isEmpty()) {
+      final Instruction instruction = instructions.poll();
+
+      if (overrides.containsKey(instruction.output())) continue;
+
       try {
-        switch (instruction.opCode) {
-          case ASSIGNMENT -> {
-            if (!"b".equals(instruction.output()))
-              variables.put(instruction.output(), getValue(instruction.operand1(), variables));
-          }
-          case AND ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          & getValue(instruction.operand2(), variables)));
-          case OR ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          | getValue(instruction.operand2(), variables)));
-          case LSHIFT ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          << getValue(instruction.operand2(), variables)));
-          case RSHIFT ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          >>> getValue(instruction.operand2(), variables)));
-          case NOT ->
-              variables.put(
-                  instruction.output(), (char) (~getValue(instruction.operand1(), variables)));
-        }
+        variables.put(instruction.output(), executeInstruction(instruction, variables));
       } catch (VariableUseBeforeAssignment _) {
-        tryLater.add(instruction);
-      }
-    }
-
-    while (!tryLater.isEmpty()) {
-      final Instruction instruction = tryLater.poll();
-      try {
-        switch (instruction.opCode) {
-          case ASSIGNMENT ->
-              variables.put(instruction.output(), getValue(instruction.operand1(), variables));
-          case AND ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          & getValue(instruction.operand2(), variables)));
-          case OR ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          | getValue(instruction.operand2(), variables)));
-          case LSHIFT ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          << getValue(instruction.operand2(), variables)));
-          case RSHIFT ->
-              variables.put(
-                  instruction.output(),
-                  (char)
-                      (getValue(instruction.operand1(), variables)
-                          >>> getValue(instruction.operand2(), variables)));
-          case NOT ->
-              variables.put(
-                  instruction.output(), (char) (~getValue(instruction.operand1(), variables)));
-        }
-      } catch (VariableUseBeforeAssignment _) {
-        tryLater.add(instruction);
+        instructions.add(instruction);
       }
     }
     return variables;
   }
 
+  private static char executeInstruction(
+      final Instruction instruction, final Map<String, Character> variables) {
+    return switch (instruction.opCode()) {
+      case ASSIGNMENT -> getValue(instruction.operand1(), variables);
+      case AND ->
+          (char)
+              (getValue(instruction.operand1(), variables)
+                  & getValue(instruction.operand2(), variables));
+      case OR ->
+          (char)
+              (getValue(instruction.operand1(), variables)
+                  | getValue(instruction.operand2(), variables));
+      case LSHIFT ->
+          (char)
+              (getValue(instruction.operand1(), variables)
+                  << getValue(instruction.operand2(), variables));
+      case RSHIFT ->
+          (char)
+              (getValue(instruction.operand1(), variables)
+                  >>> getValue(instruction.operand2(), variables));
+      case NOT -> (char) (~getValue(instruction.operand1(), variables));
+    };
+  }
+
   private static char getValue(final String operand, final Map<String, Character> variables) {
     try {
       return (char) Integer.parseInt(operand);
-    } catch (final RuntimeException _) {
+    } catch (final NumberFormatException _) {
       if (variables.containsKey(operand)) {
         return variables.get(operand);
       }
